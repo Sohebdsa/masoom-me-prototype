@@ -1,0 +1,11 @@
+# local only
+.claude/
+transciption/
+# backups and earlier versions, kept on this computer
+*.zip
+/me-forms-swimlane.html
+/prototype/Index.html.html
+/prototype/script.js
+/prototype/style.css
+/docs/step-by-step-guide.html
+/docs/swimlane-flowchart.*
