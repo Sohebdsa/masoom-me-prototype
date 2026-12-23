@@ -171,3 +171,8 @@ dialog{border:0;border-left:1px solid var(--line);background:var(--bg);color:var
 /* on phones the item name gets the whole width, with its quantity and bin below */
 @media(max-width:600px){.sline{grid-template-columns:minmax(0,1fr) auto}.sline .f:first-child,.form .filters.grid .f:first-child{grid-column:1/-1}.sline+.sline{border-top:1px solid var(--line);padding-top:14px}}
 .see{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}.see h2{font-size:18px}.see .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}a.btn{text-decoration:none}
+/* countdown bar: full at the start, empties as items are given out */
+.left{display:grid;gap:6px;margin-bottom:8px;flex:1 1 320px}.left .row{gap:4px 12px;flex-wrap:wrap}.left .err{display:flex;gap:6px;align-items:center;padding:0;font-size:15px}
+.drain{height:10px;border-radius:5px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden}.drain i{display:block;height:100%;background:var(--mark);animation:drain .35s ease-out}.drain.over{box-shadow:inset 0 0 0 2px var(--ba)}
+@keyframes drain{from{width:var(--from)}}
+@media(prefers-reduced-motion:reduce){.drain i{animation:none}}

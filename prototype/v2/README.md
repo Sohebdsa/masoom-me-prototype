@@ -50,6 +50,7 @@ Nobody at the office can approve, return or change a record. The Office Admin ke
 3. The School Leader gives items to students in the usual forms. Textbooks are given book by book.
 4. **Should be at school** = received - given + returned. It is negative, and red, when more was given than received.
 
+- While giving out, the bar above Submit counts down what is left at school. For a return it counts down what students still hold. With nothing at school it counts down the students still to tick. It warns when more is given than the school has, but does not stop the record. `countdown()` in `forms.js` works it out.
 - Before the count, the Programme Manager can change or cancel a delivery. After it, only quantities, date and note, with a reason. Every change is kept.
 - The office adds a missing book, material or standard while recording a delivery, or on the Books and items page. A standard can be removed only while nothing uses it. Books and materials are never removed, only no longer used.
 - `STDS` in `config.js` holds the fixed standards, 1 to 10. Show a standard with `stdName()` and list them with `stds()`, so added ones are included.

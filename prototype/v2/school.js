@@ -42,7 +42,7 @@ const SCREENS={
   },
   form(){
     const x=formX();
-    return {title:(S.edit?'Correct: ':'')+t(x.f.n),back:S.edit?'rec':'cat',body:TYPES[x.f.type].fields(x)+(S.edit?`<label class="f">Reason for correction<input class="in" id="reason" value="${esc(S.reason)}"></label>`:'')+`<div class="stick"><p class="err" id="err" role="alert">${esc(S.err)}</p><button class="btn p" id="submit" data-a="submit">${ico('check')}${t(S.edit?'Save correction':'Submit')}</button></div>`};
+    return {title:(S.edit?'Correct: ':'')+t(x.f.n),back:S.edit?'rec':'cat',body:TYPES[x.f.type].fields(x)+(S.edit?`<label class="f">Reason for correction<input class="in" id="reason" value="${esc(S.reason)}"></label>`:'')+`<div class="stick">${countBar(x)}<p class="err" id="err" role="alert">${esc(S.err)}</p><button class="btn p" id="submit" data-a="submit">${ico('check')}${t(S.edit?'Save correction':'Submit')}</button></div>`};
   },
   records(){
     const {rows:R,hits}=Store.query({ids:[mySchool()],cat:S.rc,text:S.rq,size:Infinity}),n=(S.more+1)*PAGE_SIZE;

@@ -160,6 +160,8 @@ document.addEventListener('input',e=>{
   else if(p&&x.tagName!=='SELECT'){
     const old=S.d.qty;setPath(p,x.value);
     if(p==='qty')for(const k in S.d.rows)if(String(S.d.rows[k])===String(old))S.d.rows[k]=x.value;
+    /* the countdown follows while a number is typed */
+    if($('#left'))$('#left').outerHTML=countBar(formX());
   }else return;
   saveUI();
 });

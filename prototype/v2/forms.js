@@ -42,13 +42,35 @@ const addBtn=(l,n)=>`<button class="btn" id="more-${l}" data-a="more" data-l="${
 /* the tick list. note = small text under a name, extra = input shown once ticked */
 function tickList(x,{note=()=>'',extra=()=>''}={}){
   const v=TYPES[x.f.type].visible(x),d=x.d,all=v.length&&v.every(s=>s.id in d.rows);
-  return `<div class="row"><b>${count(d)} ticked</b><button class="btn" id="all" data-a="all">${t(all?'Untick all':'Tick all')}</button></div><div class="ticks">${v.map(s=>`<div class="st"><label><input type="checkbox" id="c-${s.id}" data-a="tick" data-v="${s.id}" ${s.id in d.rows?'checked':''}><span>${s.roll}. ${esc(s.name)}<span class="m">${note(s)}</span></span></label>${s.id in d.rows?extra(s):''}</div>`).join('')||`<p class="card">${d.mode==='Return'?'No student in this standard holds this item.':'No students here yet. Add them under Students.'}</p>`}</div>`;
+  const seen=Object.keys(d.rows).every(id=>v.some(s=>s.id===id));
+  return `<div class="row"><b>${count(d)}${seen&&v.length?` of ${v.length}`:''} ticked</b><button class="btn" id="all" data-a="all">${t(all?'Untick all':'Tick all')}</button></div><div class="ticks">${v.map(s=>`<div class="st"><label><input type="checkbox" id="c-${s.id}" data-a="tick" data-v="${s.id}" ${s.id in d.rows?'checked':''}><span>${s.roll}. ${esc(s.name)}<span class="m">${note(s)}</span></span></label>${s.id in d.rows?extra(s):''}</div>`).join('')||`<p class="card">${d.mode==='Return'?'No student in this standard holds this item.':'No students here yet. Add them under Students.'}</p>`}</div>`;
 }
-/* what should still be at the school, so the leader sees when a number cannot be right */
-function stockNote(x){
-  if(x.f.titled||x.f.named&&!x.d.item.trim())return '';
-  const y=Store.stock([x.school]).find(y=>y.k===keyOf(x.f,x.d.item));
-  return `<p class="m">Should be at school now: <b>${y?plural(y.left,x.f.unit):'none received yet'}</b></p>`;
+/* The countdown while giving out: what the school had before this record, and what is left once it is saved.
+   For a return it counts down what the listed students still hold. A correction leaves out its own earlier numbers.
+   short: [item, how many too many]. null when the item has no name yet. */
+function countdown(x){
+  const {f,d}=x,back=d.mode==='Return',n=v=>Number(v)>0?Number(v):0;
+  if(f.type!=='dist'||f.named&&!d.item.trim())return null;
+  const now=new Map();bits(f,d).forEach(([,k,q])=>now.set(k,(now.get(k)||0)+n(q)));
+  const sum=l=>l.reduce((a,b)=>a+b,0),using=sum([...now.values()]);
+  if(back){
+    const had=sum(TYPES.dist.visible(x).map(s=>sum([...Store.holding(x.school,s.id,x.edit)].filter(([k])=>f.titled?k[0]==='b':k===keyOf(f,d.item)).map(y=>n(y[1])))));
+    return {back,had,using,left:Math.max(0,had-using),short:[]};
+  }
+  const old=x.edit&&Store.get(x.edit),stock=new Map(Store.stock([x.school]).map(y=>[y.k,y.left]));
+  if(old)bits(f,old.d).forEach(([,k,q])=>stock.set(k,(stock.get(k)||0)+q));
+  const keys=[...new Set([...(f.titled?chosen(d).map(b=>'b:'+b):[keyOf(f,d.item)]),...now.keys()])],had=k=>Math.max(0,stock.get(k)||0);
+  return {back,using,had:sum(keys.map(had)),left:sum(keys.map(k=>Math.max(0,had(k)-(now.get(k)||0)))),
+    short:keys.map(k=>[itemInfo(k,d.item).n,(now.get(k)||0)-had(k)]).filter(y=>y[1]>0)};
+}
+let barWas={};
+function countBar(x){
+  const c=countdown(x);if(!c)return '';
+  /* with nothing at school there is no stock to count down, so it counts the students still to tick */
+  const v=TYPES.dist.visible(x),none=!c.had&&!c.back&&v.length>0,todo=v.filter(s=>!(s.id in x.d.rows)).length;
+  const pc=none?Math.round(todo/v.length*100):c.had?Math.round(c.left/c.had*100):0,key=[x.f.id,x.d.std,x.d.mode,x.edit].join(),from=barWas.key===key?barWas.pc:pc;barWas={key,pc};
+  const short=!c.short.length?'':x.f.titled?`Not enough: ${c.short.slice(0,2).map(y=>`${y[0]} (${y[1]} short)`).join(', ')}${c.short.length>2?` and ${c.short.length-2} more`:''}`:`${num(c.short[0][1])} more than the school has`;
+  return `<div class="left" id="left"><div class="row"><b>${none?`${plural(todo,'students')} left to tick`:c.had?`${plural(c.left,x.f.unit)} ${c.back?'still with students':'left at school'}`:c.back?'Nothing to return':'None left at school'}</b><span class="m">${none?'None at school yet':`${c.back?'Returning':'Giving'} ${num(c.using)} of ${num(c.had)}`}</span></div><div class="drain ${short?'over':''}" aria-hidden="true"><i style="width:${pc}%;--from:${from}%"></i></div>${short?`<p class="err">${ico('warn')}${esc(short)}</p>`:''}</div>`;
 }
 /* textbooks: the books in this set, and for one student the books they got */
 function titlePick(x){
@@ -71,7 +93,7 @@ const TYPES={
     blank:()=>({mode:'Give out',std:'8',date:today(),qty:1,item:'',rows:{}}),
     start:(x,id)=>x.f.titled?inOrder(canHave(x,id)):x.d.qty,
     visible:x=>byStd(x).filter(s=>x.d.mode!=='Return'||held(x,s.id)>0),
-    fields:x=>`<p class="hint">Record only material supplied by Masoom.</p>${stockNote(x)}${x.f.named?`<datalist id="mats">${Store.stock([x.school]).filter(y=>y.k[0]==='o').map(y=>`<option value="${esc(y.n)}">`).join('')}</datalist>`+inp('item','Item name',x.d.item,'data-r="1" list="mats"'):''}<div class="two">${x.f.returns?selIn('mode','Type',x.d.mode,[['Give out',t('Give out')],['Return',t('Return')]],`data-clear="1" ${x.edit?'disabled':''}`):''}${stdIn(x)}${dateIn('date','Date',x.d.date)}${x.f.titled?'':numIn('qty','Quantity each',x.d.qty,'data-r="1"')}</div>${titlePick(x)}`+tickList(x,{
+    fields:x=>`<p class="hint">Record only material supplied by Masoom.</p>${x.f.named?`<datalist id="mats">${Store.stock([x.school]).filter(y=>y.k[0]==='o').map(y=>`<option value="${esc(y.n)}">`).join('')}</datalist>`+inp('item','Item name',x.d.item,'data-r="1" list="mats"'):''}<div class="two">${x.f.returns?selIn('mode','Type',x.d.mode,[['Give out',t('Give out')],['Return',t('Return')]],`data-clear="1" ${x.edit?'disabled':''}`):''}${stdIn(x)}${dateIn('date','Date',x.d.date)}${x.f.titled?'':numIn('qty','Quantity each',x.d.qty,'data-r="1"')}</div>${titlePick(x)}`+tickList(x,{
       note:s=>{const h=held(x,s.id);return (s.left?'Has left the school. ':'')+(h>0?`Has ${x.f.titled?plural(h,'books'):h} already`:'')},
       extra:s=>x.f.titled?bookPick(x,s):`<input class="in" type="number" min="1" inputmode="numeric" aria-label="Quantity for ${esc(s.name)}" id="q-${s.id}" data-p="rows.${s.id}" value="${esc(x.d.rows[s.id])}">`}),
     check(x){
